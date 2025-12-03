@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Login</title>
+<link rel="stylesheet" href="css/login.css">
+</head>
+<body>
+
+<div id="loadingOverlay">
+  <div class="loader-box">
+    <div class="loader-icon"></div>
+    <div class="loader-text">Memverifikasi...</div>
+  </div>
+</div>
+
+<div class="login-box">
+  <div class="login-title">Admin Login</div>
+  <input type="text" id="username" class="login-input" placeholder="Username">
+  <input type="password" id="password" class="login-input" placeholder="Password">
+  <button class="login-btn" onclick="login()">Masuk</button>
+  <p id="msg"></p>
+</div>
+
+<script>
+if(localStorage.getItem("isLoggedIn")==="true") window.location.href="crud.html";
+
+async function login(){
+    const user = document.getElementById("username").value.trim();
+    const pass = document.getElementById("password").value.trim();
+    const msg = document.getElementById("msg");
+    msg.textContent = "";
+
+    if(!user || !pass){ msg.textContent="Username dan password wajib"; return; }
+
+    try{
+        const res = await fetch('/api/login',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ username:user, password:pass })
+        });
+
+        if(res.ok){
+            localStorage.setItem("isLoggedIn","true");
+            document.getElementById("loadingOverlay").style.display="flex";
+            setTimeout(()=>window.location.href="crud.html",1200);
+        } else {
+            const data = await res.json();
+            msg.textContent = "Login gagal: "+data.message;
+        }
+    } catch(err){
+        msg.textContent="Terjadi kesalahan, coba lagi";
+        console.error(err);
+    }
+}
+</script>
+
+</body>
+</html>

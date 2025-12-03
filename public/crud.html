@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>List Data Uploader</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<script>
+if(localStorage.getItem("isLoggedIn") !== "true") window.location.href = "/login";
+</script>
+
+<header>
+    <a href="/"><i class="fa-solid fa-upload"></i> Upload</a>
+    <a href="/crud"><i class="fa-solid fa-table-list"></i> CRUD</a>
+    <button onclick="logout()" style="float:right;margin-right:20px;padding:5px 10px;border:none;border-radius:5px;background:#4fd1c5;color:#1e1e2f;cursor:pointer;">
+        <i class="fa-solid fa-right-from-bracket"></i> Logout
+    </button>
+</header>
+
+<h1>List Data Files</h1>
+
+<section>
+    <button onclick="loadFiles()">Refresh List</button>
+    <table id="fileTable">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nama</th>
+                <th>Ukuran</th>
+                <th>URL</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</section>
+
+<script>
+async function loadFiles() {
+    try{
+        const res = await fetch('/api/files');
+        const files = await res.json();
+        const tbody = document.querySelector('#fileTable tbody');
+        tbody.innerHTML = '';
+        files.forEach(f=>{
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${f.id}</td>
+                <td>${f.originalName}</td>
+                <td>${(f.size/1024).toFixed(2)} KB</td>
+                <td><a class="icon-link" href="${f.url}" target="_blank"><i class="fa-solid fa-link"></i> View</a></td>
+                <td>
+                    <button class="icon-btn rename" onclick="renameFile('${f.id}')"><i class="fa-solid fa-pen-to-square"></i></button>
+                    <button class="icon-btn delete" onclick="deleteFile('${f.id}')"><i class="fa-solid fa-trash"></i></button>
+                </td>`;
+            tbody.appendChild(tr);
+        });
+    } catch(err){ alert(err); console.error(err); }
+}
+
+async function renameFile(id){
+    const newName = prompt('Masukkan nama baru (tanpa ekstensi):');
+    if(!newName) return;
+    await fetch('/api/file/'+id,{
+        method:'PUT',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ newName })
+    });
+    loadFiles();
+}
+
+async function deleteFile(id){
+    if(!confirm('Hapus file ini?')) return;
+    await fetch('/api/file/'+id,{ method:'DELETE' });
+    loadFiles();
+}
+
+function logout(){
+    localStorage.removeItem("isLoggedIn");
+    window.location.href="/";
+}
+
+// Load awal
+loadFiles();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Uploader Url Live Views</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<!-- LOADING OVERLAY -->
+<div id="loadingOverlay">
+    <div class="loader-box">
+        <i class="fa-solid fa-spinner loader-icon"></i>
+        <div class="loader-text">Uploading File...</div>
+    </div>
+</div>
+
+<header>
+    <a href="/"><i class="fa-solid fa-upload"></i> Upload</a>
+    <a href="/login"><i class="fa-solid fa-table-list"></i> CRUD</a>
+</header>
+
+<h1>Uploader Support All Files</h1>
+
+<section>
+<h2>Upload File</h2>
+<input type="file" id="fileInput" />
+<button onclick="uploadFile()">Upload</button>
+<div id="fileUrl" style="margin-top:10px;"></div>
+</section>
+
+<script>
+function showLoading() {
+    document.getElementById("loadingOverlay").style.display = "flex";
+}
+
+function hideLoading() {
+    document.getElementById("loadingOverlay").style.display = "none";
+}
+
+async function uploadFile() {
+    const fileInput = document.getElementById('fileInput');
+    if(!fileInput.files.length) return alert('Pilih file dulu');
+
+    const formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+
+    showLoading();
+
+    try {
+        const res = await fetch('/api/upload', { method: 'POST', body: formData });
+        const data = await res.json();
+
+        hideLoading();
+
+        if(!data.url) return alert('Upload gagal');
+
+        document.getElementById('fileUrl').innerHTML =
+            `URL Langsung: <a class="icon-link" href="${data.url}" target="_blank">
+                <i class="fa-solid fa-link"></i> ${window.location.origin}${data.url}
+            </a>`;
+    } catch(err) {
+        hideLoading();
+        alert('Terjadi kesalahan: ' + err.message);
+    }
+}
+</script>
+</body>
+</html>
