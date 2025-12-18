@@ -1,0 +1,151 @@
+ 1. Base Domain
+      const BASE = "https://ilhm.my.id"
+
+
+
+ 2. POST – Upload File
+Endpoint
+
+POST https://ilhm.my.id/api/upload/
+
+Purpose
+
+Uploads a media file (image, video, audio, or document) and returns file metadata along with a public URL.
+
+Headers
+
+Content-Type: multipart/form-data
+
+(Automatically handled by FormData)
+
+Body (FormData)
+
+Field	Type	Description
+
+file	File	The media file sent by the bot
+
+
+Example (curl)
+
+curl -X POST https://ilhm.my.id/api/upload/ \
+  -F "file=@image.jpg"
+
+Example Response
+
+{
+  "id": 5,
+  "originalName": "image.jpg",
+  "storedName": "17028920123.jpg",
+  "size": 245781,
+  "mimeType": "image/jpeg",
+  "uploadedAt": "2025-12-18T10:22:11.000Z",
+  "url": "/uploads/17028920123.jpg"
+}
+
+📌 The bot mainly uses:
+
+data.url
+
+If the URL is relative, the bot converts it into a full URL:
+
+https://ilhm.my.id + data.url
+
+
+
+ 3. GET – Access Uploaded File
+Endpoint (direct file access)
+
+GET https://ilhm.my.id/uploads/17028920123.jpg
+
+or, if your backend uses an Image folder:
+
+GET https://ilhm.my.id/uploads/Image/17028920123.jpg
+
+Purpose
+
+Allows users to view or download the uploaded file using a public URL.
+
+
+
+4. Workflow of the tourl Feature
+- User sends or replies to a media message
+- Bot downloads the media from WhatsApp
+-  Bot sends a request:
+
+POST /api/upload/
+
+- Server returns a JSON response
+- Bot extracts:
+
+data.url
+
+- Bot sends the final public URL back to the user
+(with image preview if the file is an image)
+
+
+
+
+ 5. Endpoint Summary
+
+Method	Endpoint	Description
+
+POST	/api/upload/	Upload a file
+GET	/uploads/	Access uploaded file
+
+______________________________________________________
+
+* Feature Example : 
+
+import fs from "fs";
+import fetch from "node-fetch";
+import FormData from "form-data";
+import path from "path";
+
+// Base URL
+const BASE = "https://ilhm.my.id";
+
+// Fungsi upload file
+async function uploadFile(filePath) {
+  if (!fs.existsSync(filePath)) {
+    console.error("❌ File does not exist:", filePath);
+    return;
+  }
+
+  const form = new FormData();
+  form.append("file", fs.createReadStream(filePath));
+
+  try {
+    const res = await fetch(`${BASE}/api/upload/`, {
+      method: "POST",
+      body: form,
+      headers: form.getHeaders(),
+    });
+
+    const text = await res.text();
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = { raw: text };
+    }
+
+    // Ambil URL file
+    let url = data.url
+      ? (data.url.startsWith("http") ? data.url : BASE + data.url)
+      : null;
+
+    if (!url) {
+      console.error("❌ Upload failed. Response:", data);
+      return;
+    }
+
+    console.log("✅ Upload successful!");
+    console.log("📎 File URL:", url);
+
+  } catch (err) {
+    console.error("❌ Error uploading file:", err.message);
+  }
+}
+
+const filePath = path.join(".", "example.jpg"); // ganti dengan file kamu
+uploadFile(filePath);
